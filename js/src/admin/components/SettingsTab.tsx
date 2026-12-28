@@ -71,9 +71,15 @@ export default class SettingsTab extends Component {
         },
       })
       .then(() => {
+        app.data.settings['huseyinfiliz-awards.nav_title'] = this.navTitle();
+        app.data.settings['huseyinfiliz-awards.nav_icon'] = this.navIcon();
+        app.data.settings['huseyinfiliz-awards.votes_per_category'] = String(this.votesPerCategory());
+        app.alerts.show({ type: 'success' }, app.translator.trans('huseyinfiliz-awards.lib.success_message'));
+      })
+      .catch(() => {})
+      .finally(() => {
         this.loading = false;
         m.redraw();
-        app.alerts.show({ type: 'success' }, app.translator.trans('huseyinfiliz-awards.lib.success_message'));
       });
   }
 }

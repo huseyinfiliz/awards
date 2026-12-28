@@ -137,7 +137,7 @@ export default class NomineeModal extends FormModal {
   }
 
   content() {
-    const hasFofUpload = 'fof-upload' in (app.data.extensions || {});
+    const hasFofUpload = 'fof-upload' in (flarum.extensions || {});
 
     return (
       <div className="Modal-body">

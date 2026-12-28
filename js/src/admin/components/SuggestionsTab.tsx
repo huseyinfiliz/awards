@@ -3,6 +3,7 @@ import Component from 'flarum/common/Component';
 import Button from 'flarum/common/components/Button';
 import Select from 'flarum/common/components/Select';
 import LoadingIndicator from 'flarum/common/components/LoadingIndicator';
+import extractText from 'flarum/common/utils/extractText';
 import Award from '../../common/models/Award';
 import Category from '../../common/models/Category';
 import Nominee from '../../common/models/Nominee';
@@ -86,12 +87,16 @@ export default class SuggestionsTab extends Component {
       return <LoadingIndicator />;
     }
 
-    const awardOptions: Record<string, string> = { '': 'All Awards' };
+    const awardOptions: Record<string, string> = {
+      '': extractText(app.translator.trans('huseyinfiliz-awards.admin.suggestions.all_awards')),
+    };
     this.awards.forEach((award) => {
       awardOptions[String(award.id())] = `${award.name()} (${award.year()})`;
     });
 
-    const categoryOptions: Record<string, string> = { '': 'All Categories' };
+    const categoryOptions: Record<string, string> = {
+      '': extractText(app.translator.trans('huseyinfiliz-awards.admin.suggestions.all_categories')),
+    };
     this.categories.forEach((category) => {
       categoryOptions[String(category.id())] = category.name() as string;
     });

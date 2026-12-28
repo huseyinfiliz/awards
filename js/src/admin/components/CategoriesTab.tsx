@@ -145,7 +145,7 @@ export default class CategoriesTab extends Component {
                     {category.description() ? <div className="CardList-item-meta">{category.description()}</div> : null}
                     {category.allowOther() ? (
                       <span className="StatusBadge StatusBadge--active" style={{ marginTop: '4px' }}>
-                        <i className="fas fa-lightbulb" /> Suggestions
+                        <i className="fas fa-lightbulb" /> {app.translator.trans('huseyinfiliz-awards.admin.tabs.suggestions')}
                       </span>
                     ) : null}
                   </div>
