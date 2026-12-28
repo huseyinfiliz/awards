@@ -161,7 +161,7 @@ export default class SuggestionsTab extends Component {
   }
 
   async approveSuggestion(suggestion: OtherSuggestion) {
-    if (!confirm(app.translator.trans('huseyinfiliz-awards.admin.suggestions.approve_confirm') as string)) {
+    if (!(await app.confirm({ message: app.translator.trans('huseyinfiliz-awards.admin.suggestions.approve_confirm') as string }))) {
       return;
     }
 
@@ -178,7 +178,7 @@ export default class SuggestionsTab extends Component {
   }
 
   async rejectSuggestion(suggestion: OtherSuggestion) {
-    if (!confirm(app.translator.trans('huseyinfiliz-awards.admin.suggestions.reject_confirm') as string)) {
+    if (!(await app.confirm({ message: app.translator.trans('huseyinfiliz-awards.admin.suggestions.reject_confirm') as string }))) {
       return;
     }
 

@@ -291,7 +291,7 @@ export default class NomineesTab extends Component {
   }
 
   async deleteNominee(nominee: Nominee) {
-    if (!confirm(app.translator.trans('huseyinfiliz-awards.admin.nominees.delete_confirm') as string)) {
+    if (!(await app.confirm({ message: app.translator.trans('huseyinfiliz-awards.admin.nominees.delete_confirm') as string }))) {
       return;
     }
 

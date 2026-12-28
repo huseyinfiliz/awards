@@ -119,7 +119,7 @@ export default class AwardsTab extends Component {
   }
 
   async publishResults(award: Award) {
-    if (!confirm(app.translator.trans('huseyinfiliz-awards.admin.awards.publish_confirm') as string)) {
+    if (!(await app.confirm({ message: app.translator.trans('huseyinfiliz-awards.admin.awards.publish_confirm') as string }))) {
       return;
     }
 
@@ -135,7 +135,7 @@ export default class AwardsTab extends Component {
   }
 
   async deleteAward(award: Award) {
-    if (!confirm(app.translator.trans('huseyinfiliz-awards.admin.awards.delete_confirm') as string)) {
+    if (!(await app.confirm({ message: app.translator.trans('huseyinfiliz-awards.admin.awards.delete_confirm') as string }))) {
       return;
     }
 
