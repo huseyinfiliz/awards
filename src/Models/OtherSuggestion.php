@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string   $name
  * @property string   $status
  * @property int|null $merged_to_nominee_id
- * @property string   $created_at
+ * @property \Carbon\Carbon|null $created_at
  * @property-read Category|null $category
  * @property-read User|null $user
  * @property-read Nominee|null $mergedToNominee

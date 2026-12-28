@@ -155,4 +155,32 @@ class CategoryApiTest extends TestCase
         $body = json_decode($response->getBody()->getContents(), true);
         $this->assertEquals('Best Category', $body['data']['attributes']['name']);
     }
+
+    #[Test]
+    public function creating_category_without_slug_generates_slug_from_name(): void
+    {
+        $response = $this->send(
+            $this->request('POST', '/api/award-categories', [
+                'authenticatedAs' => 1,
+                'json'            => [
+                    'data' => [
+                        'type'       => 'award-categories',
+                        'attributes' => [
+                            'name'      => 'Best Indie Game',
+                            'sortOrder' => 4,
+                        ],
+                        'relationships' => [
+                            'award' => [
+                                'data' => ['type' => 'awards', 'id' => '1'],
+                            ],
+                        ],
+                    ],
+                ],
+            ])
+        );
+
+        $this->assertEquals(201, $response->getStatusCode());
+        $body = json_decode((string) $response->getBody(), true);
+        $this->assertEquals('best-indie-game', $body['data']['attributes']['slug']);
+    }
 }

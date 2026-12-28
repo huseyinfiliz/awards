@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int    $user_id
  * @property int    $nominee_id
  * @property int    $category_id
- * @property string $created_at
+ * @property \Carbon\Carbon|null $created_at
  * @property-read Category|null $category
  * @property-read Nominee|null $nominee
  * @property-read User|null $user

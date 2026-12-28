@@ -17,9 +17,10 @@ class AutocompleteCategoriesController implements RequestHandlerInterface
         $actor = RequestUtil::getActor($request);
         $actor->assertCan('awards.manage');
 
-        $query = Arr::get($request->getQueryParams(), 'filter.q', '');
+        $query = (string) Arr::get($request->getQueryParams(), 'filter.q', '');
+        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $query);
 
-        $categories = Category::where('name', 'like', "%{$query}%")
+        $categories = Category::whereLike('name', "%{$escaped}%")
             ->select('name', 'description')
             ->distinct('name')
             ->limit(10)

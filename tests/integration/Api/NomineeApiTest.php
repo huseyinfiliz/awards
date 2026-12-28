@@ -203,4 +203,32 @@ class NomineeApiTest extends TestCase
         $body = json_decode($response->getBody()->getContents(), true);
         $this->assertEquals('Nominee 1', $body['data']['attributes']['name']);
     }
+
+    #[Test]
+    public function creating_nominee_without_slug_generates_slug_from_name(): void
+    {
+        $response = $this->send(
+            $this->request('POST', '/api/award-nominees', [
+                'authenticatedAs' => 1,
+                'json'            => [
+                    'data' => [
+                        'type'       => 'award-nominees',
+                        'attributes' => [
+                            'name'      => 'Awesome Indie Title',
+                            'sortOrder' => 4,
+                        ],
+                        'relationships' => [
+                            'category' => [
+                                'data' => ['type' => 'award-categories', 'id' => '1'],
+                            ],
+                        ],
+                    ],
+                ],
+            ])
+        );
+
+        $this->assertEquals(201, $response->getStatusCode());
+        $body = json_decode((string) $response->getBody(), true);
+        $this->assertEquals('awesome-indie-title', $body['data']['attributes']['slug']);
+    }
 }

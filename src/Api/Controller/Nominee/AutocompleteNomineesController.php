@@ -17,9 +17,10 @@ class AutocompleteNomineesController implements RequestHandlerInterface
         $actor = RequestUtil::getActor($request);
         $actor->assertCan('awards.manage');
 
-        $query = Arr::get($request->getQueryParams(), 'filter.q', '');
+        $query = (string) Arr::get($request->getQueryParams(), 'filter.q', '');
+        $escaped = str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $query);
 
-        $nominees = Nominee::where('name', 'like', "%{$query}%")
+        $nominees = Nominee::whereLike('name', "%{$escaped}%")
             ->select('name', 'description', 'image_url')
             ->distinct('name')
             ->limit(10)

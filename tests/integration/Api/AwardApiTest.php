@@ -161,4 +161,46 @@ class AwardApiTest extends TestCase
         $body = json_decode($response->getBody()->getContents(), true);
         $this->assertEquals('Test Award 2025', $body['data']['attributes']['name']);
     }
+
+    #[Test]
+    public function creating_award_without_slug_generates_and_deduplicates_slug(): void
+    {
+        $first = $this->send(
+            $this->request('POST', '/api/awards', [
+                'authenticatedAs' => 1,
+                'json'            => [
+                    'data' => [
+                        'type'       => 'awards',
+                        'attributes' => [
+                            'name'   => 'Community Choice',
+                            'year'   => 2026,
+                            'status' => 'draft',
+                        ],
+                    ],
+                ],
+            ])
+        );
+        $this->assertEquals(201, $first->getStatusCode());
+        $firstBody = json_decode((string) $first->getBody(), true);
+        $this->assertEquals('community-choice-2026', $firstBody['data']['attributes']['slug']);
+
+        $second = $this->send(
+            $this->request('POST', '/api/awards', [
+                'authenticatedAs' => 1,
+                'json'            => [
+                    'data' => [
+                        'type'       => 'awards',
+                        'attributes' => [
+                            'name'   => 'Community Choice',
+                            'year'   => 2026,
+                            'status' => 'draft',
+                        ],
+                    ],
+                ],
+            ])
+        );
+        $this->assertEquals(201, $second->getStatusCode());
+        $secondBody = json_decode((string) $second->getBody(), true);
+        $this->assertEquals('community-choice-2026-2', $secondBody['data']['attributes']['slug']);
+    }
 }

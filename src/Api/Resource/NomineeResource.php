@@ -36,37 +36,10 @@ class NomineeResource extends Resource\AbstractDatabaseResource
     {
         return [
             Endpoint\Create::make()
-                ->before(function (OriginalContext $context) {
-                    $context->getActor()->assertCan('awards.manage');
-                    $attrs = (array) ($context->body()['data']['attributes'] ?? []);
-
-                    if (empty($attrs['slug'] ?? '')) {
-                        $context->body = array_merge($context->body(), [
-                            'data' => array_merge($context->body()['data'] ?? [], [
-                                'attributes' => array_merge($attrs, [
-                                    'slug' => Str::slug($attrs['name'] ?? ''),
-                                ]),
-                            ]),
-                        ]);
-                    }
-                }),
+                ->before(fn (OriginalContext $context) => $context->getActor()->assertCan('awards.manage')),
             Endpoint\Update::make()
                 ->can('update')
-                ->before(function (OriginalContext $context) {
-                    $context->getActor()->assertCan('awards.manage');
-                    $attrs = (array) ($context->body()['data']['attributes'] ?? []);
-
-                    if (array_key_exists('slug', $attrs) && empty($attrs['slug'])) {
-                        $model = $context->model;
-                        $context->body = array_merge($context->body(), [
-                            'data' => array_merge($context->body()['data'] ?? [], [
-                                'attributes' => array_merge($attrs, [
-                                    'slug' => Str::slug($model->name),
-                                ]),
-                            ]),
-                        ]);
-                    }
-                }),
+                ->before(fn (OriginalContext $context) => $context->getActor()->assertCan('awards.manage')),
             Endpoint\Delete::make()
                 ->can('delete')
                 ->before(function (OriginalContext $context) {
@@ -151,10 +124,30 @@ class NomineeResource extends Resource\AbstractDatabaseResource
         ];
     }
 
+    public function creating(object $model, OriginalContext $context): ?object
+    {
+        /** @var Nominee $model */
+        if (empty($model->slug)) {
+            $model->slug = Str::slug($model->name) ?: 'nominee';
+        }
+
+        return $model;
+    }
+
+    public function updating(object $model, OriginalContext $context): ?object
+    {
+        /** @var Nominee $model */
+        if ($model->isDirty('slug') && empty($model->slug)) {
+            $model->slug = Str::slug($model->name) ?: 'nominee';
+        }
+
+        return $model;
+    }
+
     public function sorts(): array
     {
         return [
-            SortColumn::make('sortOrder', 'sort_order'),
+            SortColumn::make('sortOrder')->column('sort_order'),
         ];
     }
 }

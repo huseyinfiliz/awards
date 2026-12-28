@@ -37,53 +37,10 @@ class AwardResource extends Resource\AbstractDatabaseResource
         return [
             Endpoint\Create::make()
                 ->defaultInclude(['categories'])
-                ->before(function (OriginalContext $context) {
-                    $context->getActor()->assertCan('awards.manage');
-                    $attrs = (array) $context->body()['data']['attributes'] ?? [];
-
-                    $name = $attrs['name'] ?? '';
-                    $year = $attrs['year'] ?? date('Y');
-
-                    $baseSlug = ($attrs['slug'] ?? '') ?: Str::slug($name).'-'.$year;
-                    $slug = $baseSlug;
-                    $counter = 2;
-
-                    while (Award::where('slug', $slug)->exists()) {
-                        $slug = $baseSlug.'-'.$counter;
-                        $counter++;
-                    }
-
-                    $context->body = array_merge($context->body(), [
-                        'data' => array_merge($context->body()['data'] ?? [], [
-                            'attributes' => array_merge($attrs, ['slug' => $slug]),
-                        ]),
-                    ]);
-                }),
+                ->before(fn (OriginalContext $context) => $context->getActor()->assertCan('awards.manage')),
             Endpoint\Update::make()
                 ->can('update')
-                ->before(function (OriginalContext $context) {
-                    $context->getActor()->assertCan('awards.manage');
-                    $attrs = (array) ($context->body()['data']['attributes'] ?? []);
-
-                    if (array_key_exists('slug', $attrs)) {
-                        $model = $context->model;
-                        $providedSlug = $attrs['slug'];
-                        $baseSlug = $providedSlug ?: Str::slug($model->name).'-'.$model->year;
-                        $slug = $baseSlug;
-                        $counter = 2;
-
-                        while (Award::where('slug', $slug)->where('id', '!=', $model->id)->exists()) {
-                            $slug = $baseSlug.'-'.$counter;
-                            $counter++;
-                        }
-
-                        $context->body = array_merge($context->body(), [
-                            'data' => array_merge($context->body()['data'] ?? [], [
-                                'attributes' => array_merge($attrs, ['slug' => $slug]),
-                            ]),
-                        ]);
-                    }
-                }),
+                ->before(fn (OriginalContext $context) => $context->getActor()->assertCan('awards.manage')),
             Endpoint\Delete::make()
                 ->can('delete'),
             Endpoint\Show::make()
@@ -172,10 +129,50 @@ class AwardResource extends Resource\AbstractDatabaseResource
         ];
     }
 
+    public function creating(object $model, OriginalContext $context): ?object
+    {
+        /** @var Award $model */
+        $year = $model->year ?: (int) date('Y');
+        $baseSlug = $model->slug ?: Str::slug($model->name).'-'.$year;
+        $model->slug = $this->uniqueSlug($baseSlug);
+
+        return $model;
+    }
+
+    public function updating(object $model, OriginalContext $context): ?object
+    {
+        /** @var Award $model */
+        if ($model->isDirty('slug')) {
+            $year = $model->year ?: (int) date('Y');
+            $baseSlug = $model->slug ?: Str::slug($model->name).'-'.$year;
+            $model->slug = $this->uniqueSlug($baseSlug, $model->id);
+        }
+
+        return $model;
+    }
+
+    protected function uniqueSlug(string $baseSlug, ?int $ignoreId = null): string
+    {
+        $baseSlug = $baseSlug ?: 'award';
+        $slug = $baseSlug;
+        $counter = 2;
+
+        while (
+            Award::where('slug', $slug)
+                ->when($ignoreId !== null, fn (Builder $query) => $query->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = $baseSlug.'-'.$counter;
+            $counter++;
+        }
+
+        return $slug;
+    }
+
     public function sorts(): array
     {
         return [
-            SortColumn::make('startsAt', 'starts_at'),
+            SortColumn::make('startsAt')->column('starts_at'),
             SortColumn::make('year'),
         ];
     }
