@@ -50,7 +50,14 @@ class Award extends AbstractModel
     public function getCategoryCountAttribute(): int
     {
         // Use pre-loaded count from withCount('categories') if available
-        return $this->attributes['categories_count'] ?? $this->categories()->count();
+        if (isset($this->attributes['categories_count'])) {
+            return (int) $this->attributes['categories_count'];
+        }
+        if ($this->relationLoaded('categories')) {
+            return $this->categories->count();
+        }
+
+        return $this->categories()->count();
     }
 
     public function getNomineeCountAttribute(): int

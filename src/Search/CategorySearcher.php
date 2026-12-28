@@ -11,6 +11,15 @@ class CategorySearcher extends AbstractSearcher
 {
     public function getQuery(User $actor): Builder
     {
-        return Category::whereVisibleTo($actor)->select('award_categories.*');
+        $query = Category::whereVisibleTo($actor)
+            ->select('award_categories.*')
+            ->with('award')
+            ->withCount(['nominees', 'votes']);
+
+        if ($actor->hasPermission('awards.manage')) {
+            $query->withCount('pendingSuggestions');
+        }
+
+        return $query;
     }
 }

@@ -73,9 +73,13 @@ class NomineeResource extends Resource\AbstractDatabaseResource
                     $context->getActor()->assertCan('awards.manage');
                 }),
             Endpoint\Show::make()
-                ->before(fn (OriginalContext $context) => $context->getActor()->assertCan('awards.view')),
+                ->before(fn (OriginalContext $context) => $context->getActor()->assertCan('awards.view'))
+                ->eagerLoad(['category.award'])
+                ->eagerLoadWhere('category', fn ($query) => $query->withCount('votes')),
             Endpoint\Index::make()
                 ->before(fn (OriginalContext $context) => $context->getActor()->assertCan('awards.view'))
+                ->eagerLoad(['category.award'])
+                ->eagerLoadWhere('category', fn ($query) => $query->withCount('votes'))
                 ->paginate()
                 ->defaultSort('sortOrder'),
         ];

@@ -11,6 +11,8 @@ class AwardSearcher extends AbstractSearcher
 {
     public function getQuery(User $actor): Builder
     {
-        return Award::whereVisibleTo($actor)->select('awards.*');
+        return Award::whereVisibleTo($actor)
+            ->select('awards.*')
+            ->withCount('categories');
     }
 }

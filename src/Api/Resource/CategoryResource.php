@@ -19,9 +19,13 @@ use Tobyz\JsonApiServer\Context as OriginalContext;
  */
 class CategoryResource extends Resource\AbstractDatabaseResource
 {
-    protected static array $userVotesCache = [];
-    protected static array $userSuggestionsCache = [];
-    protected static ?int $cacheUserId = null;
+    /**
+     * Request/serialization-scoped cache to avoid stale reads in long-lived workers
+     * and repeated queries when a user has no votes or suggestions yet.
+     *
+     * @var \WeakMap<object, array<int, array{votes: array<int, list<int>>, suggestions: array<int, int>}>>|null
+     */
+    protected ?\WeakMap $requestCache = null;
 
     public function type(): string
     {
@@ -35,7 +39,12 @@ class CategoryResource extends Resource\AbstractDatabaseResource
 
     public function scope(Builder $query, OriginalContext $context): void
     {
-        $query->whereVisibleTo($context->getActor());
+        $actor = $context->getActor();
+        $query->whereVisibleTo($actor);
+
+        if ($actor->hasPermission('awards.manage')) {
+            $query->withCount('pendingSuggestions');
+        }
     }
 
     public function endpoints(): array
@@ -80,33 +89,38 @@ class CategoryResource extends Resource\AbstractDatabaseResource
                 }),
             Endpoint\Show::make()
                 ->before(fn (OriginalContext $context) => $context->getActor()->assertCan('awards.view'))
-                ->defaultInclude(['nominees']),
+                ->defaultInclude(['nominees'])
+                ->eagerLoad(['award']),
             Endpoint\Index::make()
                 ->before(fn (OriginalContext $context) => $context->getActor()->assertCan('awards.view'))
+                ->eagerLoad(['award'])
                 ->paginate()
                 ->defaultSort('sortOrder'),
         ];
     }
 
-    protected static function loadUserCache(int $userId): void
+    /**
+     * @return array{votes: array<int, list<int>>, suggestions: array<int, int>}
+     */
+    protected function getUserCache(Context $context, int $userId): array
     {
-        if (static::$cacheUserId !== $userId) {
-            static::$userVotesCache = [];
-            static::$userSuggestionsCache = [];
-            static::$cacheUserId = $userId;
-        }
+        $this->requestCache ??= new \WeakMap();
+        $scope = $context->serializer ?? $context->request;
+        $entries = $this->requestCache[$scope] ?? [];
 
-        if (empty(static::$userVotesCache)) {
+        if (!array_key_exists($userId, $entries)) {
+            /** @var array<int, list<int>> $votesByCategory */
+            $votesByCategory = [];
             $votes = Vote::where('user_id', $userId)
                 ->select('category_id', 'nominee_id')
                 ->get();
 
             foreach ($votes as $vote) {
-                static::$userVotesCache[$vote->category_id][] = $vote->nominee_id;
+                $votesByCategory[(int) $vote->category_id][] = (int) $vote->nominee_id;
             }
-        }
 
-        if (empty(static::$userSuggestionsCache)) {
+            /** @var array<int, int> $suggestionsByCategory */
+            $suggestionsByCategory = [];
             $suggestions = OtherSuggestion::where('user_id', $userId)
                 ->where('status', 'pending')
                 ->select('category_id')
@@ -114,9 +128,17 @@ class CategoryResource extends Resource\AbstractDatabaseResource
                 ->groupBy('category_id');
 
             foreach ($suggestions as $catId => $items) {
-                static::$userSuggestionsCache[$catId] = $items->count();
+                $suggestionsByCategory[(int) $catId] = $items->count();
             }
+
+            $entries[$userId] = [
+                'votes'       => $votesByCategory,
+                'suggestions' => $suggestionsByCategory,
+            ];
+            $this->requestCache[$scope] = $entries;
         }
+
+        return $entries[$userId];
     }
 
     public function fields(): array
@@ -147,22 +169,20 @@ class CategoryResource extends Resource\AbstractDatabaseResource
             Schema\Integer::make('userPendingSuggestionsCount')
                 ->get(function (Category $model, Context $context) {
                     $actor = $context->getActor();
-                    if (!$actor || !$actor->id) {
+                    if (!$actor->id) {
                         return 0;
                     }
-                    static::loadUserCache($actor->id);
 
-                    return static::$userSuggestionsCache[$model->id] ?? 0;
+                    return $this->getUserCache($context, $actor->id)['suggestions'][$model->id] ?? 0;
                 }),
             Schema\Arr::make('userVoteIds')
                 ->get(function (Category $model, Context $context) {
                     $actor = $context->getActor();
-                    if (!$actor || !$actor->id) {
+                    if (!$actor->id) {
                         return [];
                     }
-                    static::loadUserCache($actor->id);
 
-                    return static::$userVotesCache[$model->id] ?? [];
+                    return $this->getUserCache($context, $actor->id)['votes'][$model->id] ?? [];
                 }),
 
             Schema\Relationship\ToOne::make('award')
