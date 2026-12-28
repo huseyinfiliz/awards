@@ -23,7 +23,7 @@
         }
     ],
     "require": {
-        "flarum/core": "^2.0.0-beta"
+        "flarum/core": "^2.1"
     },
     "authors": [
         {
@@ -106,8 +106,8 @@
     "prefer-stable": true,
     "require-dev": {
         "flarum/audit": "^2.0@dev",
-        "flarum/phpstan": "^2.0.0-beta",
-        "flarum/testing": "^2.0.0-beta",
+        "flarum/phpstan": "^2.1",
+        "flarum/testing": "^2.1",
         "friendsofphp/php-cs-fixer": "^3.0",
         "mockery/mockery": "^1.0"
     }
