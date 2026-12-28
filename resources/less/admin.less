@@ -1,5 +1,5 @@
 // ============================================
-// Awards Admin Panel - Flarum 1.8.x Compatible
+// Awards Admin Panel - Flarum 2.x
 // All classes prefixed with HFAwards to avoid conflicts
 // ============================================
 
@@ -10,6 +10,90 @@
 @hf-awards-status-draft: #999;
 @hf-awards-status-published: #3498db;
 @hf-awards-status-ended: #e74c3c;
+
+// ============================================
+// NATIVE EXTENSION PAGE TABS (Preserves pill layout)
+// ============================================
+
+.AwardsAdminPage {
+  .ExtensionPage-tabs {
+    margin-top: 24px;
+
+    .Tabs-nav {
+      display: flex;
+      gap: 6px;
+      background: var(--control-bg);
+      padding: 4px;
+      border-radius: 8px;
+      overflow-x: auto;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+      -webkit-overflow-scrolling: touch;
+
+      scrollbar-width: none;
+      &::-webkit-scrollbar { display: none; }
+    }
+
+    .Tabs-tab {
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--muted-color);
+      font-size: 14px;
+      font-weight: 600;
+      transition: all @hf-awards-transition-speed;
+      flex: 1;
+      white-space: nowrap;
+      min-width: fit-content;
+
+      .Tabs-tabIcon {
+        font-size: 14px;
+        opacity: 1;
+      }
+
+      &:hover {
+        color: var(--link-color);
+        background: rgba(0, 0, 0, 0.03);
+      }
+
+      &[active] {
+        color: var(--primary-color);
+        --button-color: var(--primary-color);
+        --link-color: var(--primary-color);
+        background: var(--body-bg);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        font-weight: 700;
+      }
+
+      @media (max-width: 768px) {
+        padding: 10px 14px;
+        font-size: 13px;
+      }
+    }
+
+    .Tabs-divider {
+      display: none;
+    }
+
+    .Tabs-content {
+      padding-top: 0;
+    }
+
+    .ExtensionPage-permissions {
+      padding: 0;
+    }
+
+    .huseyinfiliz-awards {
+      padding: 0;
+    }
+  }
+}
 
 // ============================================
 // MAIN SCOPE - All styles inside this block
@@ -307,7 +391,7 @@
         font-weight: 600;
         white-space: nowrap;
 
-        i { font-size: 12px; margin-right: 4px; }
+        i { font-size: 12px; margin-inline-end: 4px; }
 
         &--danger {
           background: fade(@hf-awards-status-ended, 10%);
@@ -445,7 +529,7 @@
     border-collapse: collapse;
 
     thead th {
-      text-align: left;
+      text-align: start;
       padding: 12px 16px;
       font-size: 11px;
       font-weight: 700;
@@ -583,7 +667,7 @@
   border-radius: 4px;
   font-size: 11px;
   font-weight: 700;
-  margin-left: 6px;
+  margin-inline-start: 6px;
 
   &.positive {
     background: fade(@hf-awards-status-active, 15%);

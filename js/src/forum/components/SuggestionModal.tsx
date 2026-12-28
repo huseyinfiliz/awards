@@ -165,7 +165,13 @@ export default class SuggestionModal extends FormModal {
   }
 
   async cancelSuggestion(suggestion: OtherSuggestion) {
-    if (!(await app.confirm({ message: app.translator.trans('huseyinfiliz-awards.forum.other.cancel_confirm') as string }))) {
+    if (
+      !(await app.confirm({
+        message: app.translator.trans('huseyinfiliz-awards.forum.other.cancel_confirm'),
+        confirmText: app.translator.trans('huseyinfiliz-awards.forum.other.cancel'),
+        danger: true,
+      }))
+    ) {
       return;
     }
 

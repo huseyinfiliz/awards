@@ -9,6 +9,7 @@ use HuseyinFiliz\Awards\Notification;
 return [
     (new Extend\Frontend('forum'))
         ->js(__DIR__.'/js/dist/forum.js')
+        ->jsDirectory(__DIR__.'/js/dist/forum')
         ->css(__DIR__.'/resources/less/forum.less')
         ->route('/awards', 'awards', \HuseyinFiliz\Awards\Forum\Controller\AwardsController::class)
         ->route('/awards/{id:[0-9]+}-{slug}', 'awards.show', \HuseyinFiliz\Awards\Forum\Controller\AwardsController::class)

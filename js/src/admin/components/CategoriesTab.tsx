@@ -179,7 +179,12 @@ export default class CategoriesTab extends Component {
   }
 
   async deleteCategory(category: Category) {
-    if (!(await app.confirm({ message: app.translator.trans('huseyinfiliz-awards.admin.categories.delete_confirm') as string }))) {
+    if (
+      !(await app.confirm({
+        message: app.translator.trans('huseyinfiliz-awards.admin.categories.delete_confirm'),
+        danger: true,
+      }))
+    ) {
       return;
     }
 
