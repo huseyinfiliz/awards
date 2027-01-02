@@ -96,6 +96,31 @@ class NomineeQueryTest extends TestCase
     }
 
     #[Test]
+    public function category_index_loads_counts_without_individual_queries(): void
+    {
+        $db = $this->database();
+        Category::create(['award_id' => 1, 'name' => 'Empty', 'slug' => 'empty']);
+
+        foreach ([1, 2] as $actor) {
+            $db->flushQueryLog();
+            $db->enableQueryLog();
+            $response = $this->send($this->request('GET', '/api/award-categories', ['authenticatedAs' => $actor]));
+            $db->disableQueryLog();
+
+            $this->assertSame(200, $response->getStatusCode());
+            $items = collect(json_decode((string) $response->getBody(), true)['data'])->keyBy('id');
+            foreach (['nomineeCount', 'voteCount'] as $field) {
+                $this->assertSame(2, $items[1]['attributes'][$field]);
+                $this->assertSame(0, $items[2]['attributes'][$field]);
+            }
+
+            foreach ($db->getQueryLog() as $query) {
+                $this->assertDoesNotMatchRegularExpression('/^select count\(.*? from ["`]?award_(nominees|votes)\b/i', $query['query']);
+            }
+        }
+    }
+
+    #[Test]
     public function category_user_cache_refreshes_between_requests_for_same_user(): void
     {
         $first = $this->send($this->request('GET', '/api/award-categories?filter[award]=1', ['authenticatedAs' => 2]));

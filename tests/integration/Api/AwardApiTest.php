@@ -134,6 +134,38 @@ class AwardApiTest extends TestCase
     }
 
     #[Test]
+    public function admin_cannot_persist_an_unknown_status(): void
+    {
+        foreach (['invalid', ''] as $status) {
+            $response = $this->send($this->request('PATCH', '/api/awards/1', [
+                'authenticatedAs' => 1,
+                'json'            => ['data' => ['type' => 'awards', 'attributes' => ['status' => $status]]],
+            ]));
+
+            $this->assertSame(422, $response->getStatusCode());
+            $this->assertSame('active', Award::findOrFail(1)->status);
+        }
+    }
+
+    #[Test]
+    public function only_managers_can_publish_results(): void
+    {
+        $path = '/api/awards/1/publish';
+        $denied = $this->send($this->request('POST', $path, ['authenticatedAs' => 2]));
+        $this->assertSame(403, $denied->getStatusCode());
+        $this->assertSame('active', Award::findOrFail(1)->status);
+
+        $response = $this->send($this->request('POST', $path, ['authenticatedAs' => 1]));
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertEquals(['data' => [
+            'type'       => 'awards',
+            'id'         => '1',
+            'attributes' => ['status' => 'published', 'isPublished' => true],
+        ]], json_decode((string) $response->getBody(), true));
+        $this->assertSame('published', Award::findOrFail(1)->status);
+    }
+
+    #[Test]
     public function admin_can_delete_award(): void
     {
         $response = $this->send(

@@ -52,10 +52,8 @@ return [
         ->type(Notification\ResultsPublishedBlueprint::class, ['alert']),
 
     (new Extend\Routes('api'))
-        ->post('/awards/{id}/publish', 'awards.publish', Controller\Admin\PublishResultsController::class)
         ->get('/award-category-autocomplete', 'award-categories.autocomplete', Controller\Category\AutocompleteCategoriesController::class)
         ->get('/award-nominee-autocomplete', 'award-nominees.autocomplete', Controller\Nominee\AutocompleteNomineesController::class)
-        ->patch('/award-nominees/{id}/votes', 'award-nominees.updateVotes', Controller\Admin\UpdateNomineeVotesController::class)
         ->get('/award-user-suggestions', 'award-other-suggestions.mine', Controller\OtherSuggestion\ListUserSuggestionsController::class),
 
     (new Extend\Policy())

@@ -7,8 +7,10 @@ use Flarum\Api\Endpoint;
 use Flarum\Api\Resource;
 use Flarum\Api\Schema;
 use Flarum\Api\Sort\SortColumn;
+use HuseyinFiliz\Awards\Api\Endpoint\ManageAward;
 use HuseyinFiliz\Awards\Models\Nominee;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Tobyz\JsonApiServer\Context as OriginalContext;
 
@@ -35,6 +37,21 @@ class NomineeResource extends Resource\AbstractDatabaseResource
     public function endpoints(): array
     {
         return [
+            ManageAward::make('updateVotes')
+                ->route('PATCH', '/{id}/votes')
+                ->attributes('voteAdjustment,realVoteCount,voteCount')
+                ->action(function (Context $context): Nominee {
+                    /** @var Nominee $nominee */
+                    $nominee = $context->model;
+                    $data = Arr::get($context->request->getParsedBody(), 'data.attributes', []);
+
+                    if (Arr::has($data, 'voteAdjustment')) {
+                        $nominee->vote_adjustment = (int) Arr::get($data, 'voteAdjustment');
+                        $nominee->save();
+                    }
+
+                    return $nominee;
+                }),
             Endpoint\Create::make()
                 ->before(fn (OriginalContext $context) => $context->getActor()->assertCan('awards.manage')),
             Endpoint\Update::make()
@@ -88,10 +105,11 @@ class NomineeResource extends Resource\AbstractDatabaseResource
                 ->property('sort_order'),
             Schema\Integer::make('voteCount')
                 ->get(function (Nominee $model, Context $context) {
-                    $award = $model->category->award;
                     if ($context->getActor()->hasPermission('awards.manage')) {
                         return $model->vote_count;
                     }
+
+                    $award = $model->category->award;
                     if ($award && $award->canShowVotes()) {
                         return $model->vote_count;
                     }

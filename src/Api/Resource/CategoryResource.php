@@ -40,7 +40,7 @@ class CategoryResource extends Resource\AbstractDatabaseResource
     public function scope(Builder $query, OriginalContext $context): void
     {
         $actor = $context->getActor();
-        $query->whereVisibleTo($actor);
+        $query->whereVisibleTo($actor)->withCount(['nominees', 'votes']);
 
         if ($actor->hasPermission('awards.manage')) {
             $query->withCount('pendingSuggestions');

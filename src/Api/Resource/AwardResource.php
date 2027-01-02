@@ -7,7 +7,12 @@ use Flarum\Api\Endpoint;
 use Flarum\Api\Resource;
 use Flarum\Api\Schema;
 use Flarum\Api\Sort\SortColumn;
+use Flarum\Notification\NotificationSyncer;
+use Flarum\User\User;
+use HuseyinFiliz\Awards\Api\Endpoint\ManageAward;
 use HuseyinFiliz\Awards\Models\Award;
+use HuseyinFiliz\Awards\Models\Vote;
+use HuseyinFiliz\Awards\Notification\ResultsPublishedBlueprint;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Tobyz\JsonApiServer\Context as OriginalContext;
@@ -17,6 +22,10 @@ use Tobyz\JsonApiServer\Context as OriginalContext;
  */
 class AwardResource extends Resource\AbstractDatabaseResource
 {
+    public function __construct(protected NotificationSyncer $notifications)
+    {
+    }
+
     public function type(): string
     {
         return 'awards';
@@ -35,6 +44,31 @@ class AwardResource extends Resource\AbstractDatabaseResource
     public function endpoints(): array
     {
         return [
+            ManageAward::make('publish')
+                ->route('POST', '/{id}/publish')
+                ->attributes('status,isPublished')
+                ->action(function (Context $context): Award {
+                    /** @var Award $award */
+                    $award = $context->model;
+
+                    $award->status = 'published';
+                    $award->save();
+
+                    $userIds = Vote::whereHas('category', function ($q) use ($award) {
+                        $q->where('award_id', $award->id);
+                    })->distinct('user_id')->pluck('user_id');
+
+                    $users = User::whereIn('id', $userIds)->get();
+
+                    if ($users->isNotEmpty()) {
+                        $this->notifications->sync(
+                            new ResultsPublishedBlueprint($award),
+                            $users->all()
+                        );
+                    }
+
+                    return $award;
+                }),
             Endpoint\Create::make()
                 ->defaultInclude(['categories'])
                 ->before(fn (OriginalContext $context) => $context->getActor()->assertCan('awards.manage')),
@@ -82,6 +116,8 @@ class AwardResource extends Resource\AbstractDatabaseResource
                 ->writable()
                 ->property('ends_at'),
             Schema\Str::make('status')
+                ->rule('filled')
+                ->rule('in:draft,active,ended,published')
                 ->writable()
                 ->set(function (Award $model, string $value) {
                     $model->status = $value;

@@ -166,6 +166,12 @@ class NomineeApiTest extends TestCase
 
         $this->assertEquals(200, $response->getStatusCode());
 
+        $this->assertEquals(['data' => [
+            'type'       => 'award-nominees',
+            'id'         => '1',
+            'attributes' => ['voteAdjustment' => 10, 'realVoteCount' => 0, 'voteCount' => 10],
+        ]], json_decode((string) $response->getBody(), true));
+
         $nominee = Nominee::find(1);
         $this->assertEquals(10, $nominee->vote_adjustment);
     }
