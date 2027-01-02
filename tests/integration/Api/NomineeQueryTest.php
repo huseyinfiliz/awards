@@ -99,7 +99,7 @@ class NomineeQueryTest extends TestCase
     public function category_index_loads_counts_without_individual_queries(): void
     {
         $db = $this->database();
-        Category::create(['award_id' => 1, 'name' => 'Empty', 'slug' => 'empty']);
+        $empty = Category::create(['award_id' => 1, 'name' => 'Empty', 'slug' => 'empty']);
 
         foreach ([1, 2] as $actor) {
             $db->flushQueryLog();
@@ -111,7 +111,7 @@ class NomineeQueryTest extends TestCase
             $items = collect(json_decode((string) $response->getBody(), true)['data'])->keyBy('id');
             foreach (['nomineeCount', 'voteCount'] as $field) {
                 $this->assertSame(2, $items[1]['attributes'][$field]);
-                $this->assertSame(0, $items[2]['attributes'][$field]);
+                $this->assertSame(0, $items[$empty->id]['attributes'][$field]);
             }
 
             foreach ($db->getQueryLog() as $query) {
